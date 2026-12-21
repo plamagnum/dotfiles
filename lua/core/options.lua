@@ -10,8 +10,7 @@ opt.clipboard = "unnamedplus"      -- Системний буфер обміну
 opt.swapfile = false               -- Без swap файлів
 opt.backup = false                 -- Без backup файлів
 opt.writebackup = false            -- Без backup при збереженні
-opt.undofile = true                -- Постійна історія змін
-opt.undodir = os.getenv("HOME") .. "/.vim/undodir"
+opt.undofile = true                -- Постійна історія змін (у stdpath("state")/undo)
 
 -- Інтерфейс
 opt.number = true                  -- Номери рядків
@@ -46,14 +45,12 @@ opt.smartcase = true               -- Враховувати регістр як
 -- Продуктивність
 opt.updatetime = 250               -- Швидше оновлення
 opt.timeoutlen = 300               -- Швидше спрацювання комбінацій
-opt.lazyredraw = false
 
 -- Доповнення
 opt.completeopt = { "menu", "menuone", "noselect" }
-opt.shortmess: append "c"
+opt.shortmess:append("c")
 
--- Файли
-opt.fileencoding = "utf-8"
+-- Приховування символів
 opt.conceallevel = 0
 
 -- Список невидимих символів
@@ -65,5 +62,5 @@ opt.colorcolumn = "100"
 
 -- Складання коду
 opt.foldmethod = "expr"
-opt.foldexpr = "nvim_treesitter#foldexpr()"
+opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 opt.foldenable = false             -- Розгорнуто за замовчуванням

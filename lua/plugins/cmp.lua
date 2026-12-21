@@ -9,7 +9,7 @@ local lspkind = require("lspkind")
 -- Перевірка можливості перейти назад
 local has_words_before = function()
     local line, col = unpack(vim.api.nvim_win_get_cursor(0))
-    return col ~= 0 and vim.api.nvim_buf_get_lines(0, line - 1, line, true)[1]: sub(col, col):match("%s") == nil
+    return col ~= 0 and vim.api.nvim_buf_get_lines(0, line - 1, line, true)[1]:sub(col, col):match("%s") == nil
 end
 
 cmp.setup({
@@ -87,7 +87,7 @@ cmp.setup.cmdline("/", {
 })
 
 -- Автодоповнення для командного рядка
-cmp. setup.cmdline(":", {
+cmp.setup.cmdline(":", {
     mapping = cmp.mapping.preset.cmdline(),
     sources = cmp.config.sources({
         { name = "path" },
@@ -95,3 +95,8 @@ cmp. setup.cmdline(":", {
         { name = "cmdline" },
     }),
 })
+-- Дужки після вибору функції/методу з автодоповнення (nvim-autopairs)
+local ok_autopairs, cmp_autopairs = pcall(require, "nvim-autopairs.completion.cmp")
+if ok_autopairs then
+    cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())
+end

@@ -5,7 +5,6 @@
 return {
     {
         "nvim-telescope/telescope.nvim",
-        tag = "0.1.5",
         dependencies = {
             "nvim-lua/plenary.nvim",
             { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
@@ -30,7 +29,7 @@ return {
                     selection_strategy = "reset",
                     sorting_strategy = "ascending",
                     layout_strategy = "horizontal",
-                    
+
                     layout_config = {
                         horizontal = {
                             prompt_position = "top",
@@ -81,7 +80,7 @@ return {
 
                     -- Історія
                     history = {
-                        path = "~/.local/share/nvim/databases/telescope_history.sqlite3",
+                        path = vim.fn.stdpath("data") .. "/telescope_history",
                         limit = 100,
                     },
 
@@ -92,7 +91,7 @@ return {
                             ["<C-n>"] = actions.move_selection_next,
                             ["<C-p>"] = actions.move_selection_previous,
                             ["<C-j>"] = actions.move_selection_next,
-                            ["<C-k>"] = actions. move_selection_previous,
+                            ["<C-k>"] = actions.move_selection_previous,
 
                             -- Скрол превью
                             ["<C-u>"] = actions.preview_scrolling_up,
@@ -105,7 +104,7 @@ return {
                             -- Відкрити файл
                             ["<CR>"] = actions.select_default,
                             ["<C-x>"] = actions.select_horizontal,
-                            ["<C-v>"] = actions. select_vertical,
+                            ["<C-v>"] = actions.select_vertical,
                             ["<C-t>"] = actions.select_tab,
 
                             -- Quickfix список
@@ -134,7 +133,7 @@ return {
                             ["L"] = actions.move_to_bottom,
 
                             -- Скрол превью
-                            ["<C-u>"] = actions. preview_scrolling_up,
+                            ["<C-u>"] = actions.preview_scrolling_up,
                             ["<C-d>"] = actions.preview_scrolling_down,
 
                             -- Закрити
@@ -158,7 +157,7 @@ return {
                             -- Інше
                             ["gg"] = actions.move_to_top,
                             ["G"] = actions.move_to_bottom,
-                            ["? "] = actions.which_key,
+                            ["?"] = actions.which_key,
                         },
                     },
                 },
@@ -173,7 +172,7 @@ return {
                         theme = "dropdown",
                         previewer = false,
                         hidden = true,
-                        find_command = { "rg", "--files", "--hidden", "--glob", "! . git/*" },
+                        find_command = { "rg", "--files", "--hidden", "--glob", "!**/.git/*" },
                     },
 
                     -- Недавні файли
@@ -309,7 +308,7 @@ return {
                     -- File browser
                     file_browser = {
                         theme = "ivy",
-                        hijack_netrw = true,
+                        hijack_netrw = false, -- netrw уже замінює nvim-tree
                         mappings = {
                             ["i"] = {
                                 ["<C-w>"] = function()
@@ -336,7 +335,7 @@ return {
                         auto_quoting = true,
                         mappings = {
                             i = {
-                                ["<C-k>"] = require("telescope-live-grep-args. actions").quote_prompt(),
+                                ["<C-k>"] = require("telescope-live-grep-args.actions").quote_prompt(),
                             },
                         },
                     },
@@ -347,7 +346,7 @@ return {
             telescope.load_extension("fzf")
             telescope.load_extension("file_browser")
             telescope.load_extension("ui-select")
-            
+
             -- Перевірка наявності live_grep_args перед завантаженням
             local has_live_grep_args = pcall(require, "telescope-live-grep-args")
             if has_live_grep_args then
@@ -362,23 +361,9 @@ return {
 
             -- Пошук в поточній директорії буфера
             M.find_files_from_project_git_root = function()
-                local function is_git_repo()
-                    vim.fn.system("git rev-parse --is-inside-work-tree")
-                    return vim.v.shell_error == 0
-                end
-
-                local function get_git_root()
-                    local dot_git_path = vim.fn.finddir(".git", ".;")
-                    return vim.fn.fnamemodify(dot_git_path, ": h")
-                end
-
-                local opts = {}
-                if is_git_repo() then
-                    opts = {
-                        cwd = get_git_root(),
-                    }
-                end
-                require("telescope.builtin").find_files(opts)
+                -- Корінь git-репозиторію поточного буфера (або nil)
+                local git_root = vim.fs.root(0, ".git")
+                require("telescope.builtin").find_files({ cwd = git_root })
             end
 
             -- Пошук в конфігураційних файлах Neovim
@@ -450,12 +435,12 @@ return {
                         finder = finders.new_oneshot_job({ "git", "status", "--short" }),
                         previewer = previewers.new_termopen_previewer({
                             get_command = function(entry)
-                                return { "git", "diff", entry.value: sub(4) }
+                                return { "git", "diff", entry.value:sub(4) }
                             end,
                         }),
                         sorter = conf.generic_sorter({}),
                     })
-                    : find()
+                    :find()
             end
 
             -- Експорт функцій
@@ -474,9 +459,9 @@ return {
             vim.keymap.set("n", "<leader>f/", M.live_grep_in_buffers, { desc = "Live grep in buffers" })
             vim.keymap.set("n", "<leader>gs", M.git_status_with_diff, { desc = "Git status with diff" })
 
-            -- File browser
-            vim.keymap.set("n", "<leader>fb", ":Telescope file_browser<CR>", { desc = "File browser" })
-            vim.keymap.set("n", "<leader>fB", ":Telescope file_browser path=%: p: h select_buffer=true<CR>", 
+            -- File browser (<leader>fb зайнято пошуком буферів у core/keymaps.lua)
+            vim.keymap.set("n", "<leader>fe", "<cmd>Telescope file_browser<CR>", { desc = "File browser" })
+            vim.keymap.set("n", "<leader>fE", "<cmd>Telescope file_browser path=%:p:h select_buffer=true<CR>",
                 { desc = "File browser (current dir)" })
         end,
     },
@@ -497,7 +482,7 @@ return {
         dependencies = { "nvim-telescope/telescope.nvim", "nvim-lua/plenary.nvim" },
     },
 
-    -- UI Select (використовувати telescope для vim. ui.select)
+    -- UI Select (використовувати telescope для vim.ui.select)
     {
         "nvim-telescope/telescope-ui-select.nvim",
     },
@@ -509,10 +494,10 @@ return {
     },
 
     -- Додаткові корисні розширення (опціонально)
-    
+
     -- Symbols (LSP symbols)
     -- {
-    --     "nvim-telescope/telescope-symbols. nvim",
+    --     "nvim-telescope/telescope-symbols.nvim",
     -- },
 
     -- Project management

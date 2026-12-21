@@ -15,7 +15,7 @@ keymap("n", "<leader>q", ":q<CR>", opts)
 keymap("n", "<leader>x", ":x<CR>", opts)
 
 -- Очистити підсвічування пошуку
-keymap("n", "<Esc>", ":noh<CR>", opts)
+keymap("n", "<Esc>", "<cmd>nohlsearch<CR>", opts)
 
 -- Краща навігація при переносі рядків
 keymap("n", "j", "gj", opts)
@@ -29,8 +29,8 @@ keymap("v", "K", ":m '<-2<CR>gv=gv", opts)
 keymap("v", "<", "<gv", opts)
 keymap("v", ">", ">gv", opts)
 
--- Вставка без заміни буфера
-keymap("v", "p", '"_dP', opts)
+-- Вставка без заміни буфера (у Neovim `P` у візуальному режимі не копіює замінений текст)
+keymap("x", "p", "P", opts)
 
 -- ============================================================================
 -- Навігація між вікнами
@@ -59,8 +59,8 @@ keymap("n", "<leader>bd", ":bdelete<CR>", opts)
 -- Файловий провідник
 -- ============================================================================
 
-keymap("n", "<leader>e", ":NvimTreeToggle<CR>", opts)
-keymap("n", "<leader>ef", ":NvimTreeFocus<CR>", opts)
+keymap("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", opts)
+keymap("n", "<leader>E", "<cmd>NvimTreeFocus<CR>", opts)
 
 -- ============================================================================
 -- Telescope
@@ -75,21 +75,12 @@ keymap("n", "<leader>fc", ":Telescope colorscheme<CR>", opts)
 keymap("n", "<leader>fm", ":Telescope marks<CR>", opts)
 
 -- ============================================================================
--- LSP
+-- Діагностика (LSP-комбінації задаються в plugins/lsp.lua через LspAttach)
 -- ============================================================================
 
-keymap("n", "gD", vim.lsp.buf.declaration, opts)
-keymap("n", "gd", vim.lsp.buf.definition, opts)
-keymap("n", "K", vim.lsp.buf.hover, opts)
-keymap("n", "gi", vim.lsp.buf.implementation, opts)
-keymap("n", "<C-k>", vim.lsp.buf.signature_help, opts)
-keymap("n", "<leader>rn", vim.lsp.buf.rename, opts)
-keymap("n", "<leader>ca", vim.lsp.buf.code_action, opts)
-keymap("n", "gr", vim.lsp.buf.references, opts)
-keymap("n", "<leader>f", function() vim.lsp.buf.format({ async = true }) end, opts)
-keymap("n", "[d", vim.diagnostic.goto_prev, opts)
-keymap("n", "]d", vim.diagnostic.goto_next, opts)
-keymap("n", "<leader>d", vim.diagnostic.open_float, opts)
+keymap("n", "[d", function() vim.diagnostic.jump({ count = -1, float = true }) end, opts)
+keymap("n", "]d", function() vim.diagnostic.jump({ count = 1, float = true }) end, opts)
+keymap("n", "<leader>dd", vim.diagnostic.open_float, opts)
 keymap("n", "<leader>dl", vim.diagnostic.setloclist, opts)
 
 -- ============================================================================
@@ -106,28 +97,28 @@ keymap("n", "[g", ":Gitsigns prev_hunk<CR>", opts)
 -- Trouble (Діагностика)
 -- ============================================================================
 
-keymap("n", "<leader>tt", ":TroubleToggle<CR>", opts)
-keymap("n", "<leader>tw", ": Trouble workspace_diagnostics<CR>", opts)
-keymap("n", "<leader>td", ":Trouble document_diagnostics<CR>", opts)
-keymap("n", "<leader>tq", ":Trouble quickfix<CR>", opts)
+keymap("n", "<leader>tt", "<cmd>Trouble diagnostics toggle<CR>", opts)
+keymap("n", "<leader>tw", "<cmd>Trouble diagnostics toggle<CR>", opts)
+keymap("n", "<leader>td", "<cmd>Trouble diagnostics toggle filter.buf=0<CR>", opts)
+keymap("n", "<leader>tq", "<cmd>Trouble qflist toggle<CR>", opts)
 
 -- ============================================================================
 -- Коментарі
 -- ============================================================================
 
-keymap("n", "<leader>/", ":lua require('Comment.api').toggle.linewise.current()<CR>", opts)
-keymap("v", "<leader>/", ":lua require('Comment.api').toggle.linewise(vim.fn.visualmode())<CR>", opts)
+keymap("n", "<leader>/", "gcc", { remap = true, silent = true })
+keymap("x", "<leader>/", "gc", { remap = true, silent = true })
 
 -- ============================================================================
 -- Термінал
 -- ============================================================================
 
-keymap("n", "<leader>tf", ": ToggleTerm direction=float<CR>", opts)
+keymap("n", "<leader>tf", "<cmd>ToggleTerm direction=float<CR>", opts)
 keymap("n", "<leader>th", ":ToggleTerm direction=horizontal<CR>", opts)
 keymap("n", "<leader>tv", ":ToggleTerm direction=vertical size=80<CR>", opts)
 
--- Вихід з термінального режиму
-keymap("t", "<Esc>", "<C-\\><C-n>", opts)
+-- Вихід з термінального режиму (подвійний Esc, щоб одиночний працював у lazygit, fzf тощо)
+keymap("t", "<Esc><Esc>", "<C-\\><C-n>", opts)
 keymap("t", "<C-h>", "<C-\\><C-n><C-w>h", opts)
 keymap("t", "<C-j>", "<C-\\><C-n><C-w>j", opts)
 keymap("t", "<C-k>", "<C-\\><C-n><C-w>k", opts)

@@ -4,17 +4,24 @@
 
 -- Автоматична установка lazy.nvim
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
-    vim.fn.system({
+if not vim.uv.fs_stat(lazypath) then
+    local out = vim.fn.system({
         "git",
         "clone",
         "--filter=blob:none",
-        "https://github.com/folke/lazy.nvim.git",
         "--branch=stable",
+        "https://github.com/folke/lazy.nvim.git",
         lazypath,
     })
+    if vim.v.shell_error ~= 0 then
+        vim.api.nvim_echo({
+            { "Не вдалося клонувати lazy.nvim:\n", "ErrorMsg" },
+            { out, "WarningMsg" },
+        }, true, {})
+        return
+    end
 end
-vim.opt.rtp: prepend(lazypath)
+vim.opt.rtp:prepend(lazypath)
 
 -- Список плагінів
 require("lazy").setup({
@@ -79,7 +86,7 @@ require("lazy").setup({
                 options = {
                     mode = "buffers",
                     numbers = "none",
-                    close_command = "bdelete!  %d",
+                    close_command = "bdelete! %d",
                     diagnostics = "nvim_lsp",
                     separator_style = "slant",
                     always_show_bufferline = true,
@@ -164,7 +171,7 @@ require("lazy").setup({
                 },
                 filters = {
                     dotfiles = false,
-                    custom = { ".git", "node_modules", ". cache" },
+                    custom = { "^\\.git$", "^node_modules$", "^\\.cache$" },
                 },
                 git = {
                     enable = true,
@@ -174,42 +181,8 @@ require("lazy").setup({
         end,
     },
 
-    -- Telescope - fuzzy finder
-    {
-        "nvim-telescope/telescope.nvim",
-        tag = "0.1.5",
-        dependencies = {
-            "nvim-lua/plenary.nvim",
-            { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
-        },
-        config = function()
-            local telescope = require("telescope")
-            local actions = require("telescope.actions")
-
-            telescope.setup({
-                defaults = {
-                    prompt_prefix = " 🔍 ",
-                    selection_caret = " ➤ ",
-                    path_display = { "truncate" },
-                    file_ignore_patterns = { "node_modules", ". git/", "dist/", "build/" },
-                    mappings = {
-                        i = {
-                            ["<C-k>"] = actions. move_selection_previous,
-                            ["<C-j>"] = actions.move_selection_next,
-                            ["<C-q>"] = actions.send_selected_to_qflist + actions.open_qflist,
-                        },
-                    },
-                },
-                pickers = {
-                    find_files = {
-                        hidden = true,
-                    },
-                },
-            })
-
-            telescope.load_extension("fzf")
-        end,
-    },
+    -- Telescope - fuzzy finder (повна конфігурація в lua/plugins/telescope.lua)
+    { import = "plugins.telescope" },
 
     -- Швидка навігація по файлах
     {
@@ -218,10 +191,10 @@ require("lazy").setup({
         dependencies = { "nvim-lua/plenary.nvim" },
         config = function()
             local harpoon = require("harpoon")
-            harpoon: setup()
+            harpoon:setup()
 
-            vim.keymap.set("n", "<leader>a", function() harpoon:list():append() end)
-            vim.keymap.set("n", "<C-e>", function() harpoon.ui:toggle_quick_menu(harpoon: list()) end)
+            vim.keymap.set("n", "<leader>a", function() harpoon:list():add() end)
+            vim.keymap.set("n", "<C-e>", function() harpoon.ui:toggle_quick_menu(harpoon:list()) end)
             vim.keymap.set("n", "<C-1>", function() harpoon:list():select(1) end)
             vim.keymap.set("n", "<C-2>", function() harpoon:list():select(2) end)
             vim.keymap.set("n", "<C-3>", function() harpoon:list():select(3) end)
@@ -235,29 +208,28 @@ require("lazy").setup({
 
     -- LSP конфігурація
     {
-        "williamboman/mason.nvim",
-        priority = 100,
-        config = true,
+        "mason-org/mason.nvim",
+        opts = {
+            ui = {
+                icons = {
+                    package_installed = "✓",
+                    package_pending = "➜",
+                    package_uninstalled = "✗",
+                },
+            },
+        },
     },
 
     {
-        "williamboman/mason-lspconfig.nvim",
-        dependencies = { "williamboman/mason.nvim" },
-        priority = 90,
-    },
-
--- LSP конфігурація
-    {
-    "neovim/nvim-lspconfig",
-    dependencies = {
-        "williamboman/mason.nvim",
-        "williamboman/mason-lspconfig.nvim",
-        "hrsh7th/cmp-nvim-lsp",
-        { "j-hui/fidget.nvim", opts = {} }, -- Прогрес LSP
-    },
-        priority = 80,
+        "neovim/nvim-lspconfig",
+        dependencies = {
+            "mason-org/mason.nvim",
+            "mason-org/mason-lspconfig.nvim",
+            "hrsh7th/cmp-nvim-lsp",
+            { "j-hui/fidget.nvim", opts = {} }, -- Прогрес LSP
+        },
         config = function()
-        require("plugins.lsp")
+            require("plugins.lsp")
         end,
     },
 
@@ -296,17 +268,17 @@ require("lazy").setup({
         dependencies = { "nvim-lua/plenary.nvim" },
         config = function()
             local null_ls = require("null-ls")
-            null_ls. setup({
+            null_ls.setup({
                 sources = {
                     -- Форматування
+                    -- (rustfmt прибрано з none-ls: Rust форматує rust_analyzer)
                     null_ls.builtins.formatting.prettier,
                     null_ls.builtins.formatting.black,
                     null_ls.builtins.formatting.stylua,
                     null_ls.builtins.formatting.gofmt,
-                    null_ls.builtins.formatting.rustfmt,
 
                     -- Лінтинг
-                    null_ls.builtins.diagnostics.eslint_d,
+                    -- (eslint_d прибрано з none-ls: див. nvimtools/none-ls-extras.nvim)
                     null_ls.builtins.diagnostics.pylint,
                 },
             })
@@ -318,20 +290,13 @@ require("lazy").setup({
     -- ========================================================================
 
     {
-    "nvim-treesitter/nvim-treesitter",
-    branch = 'main',
-    build = ":TSUpdate",
-    event = { "BufReadPost", "BufNewFile" },
-    -- dependencies = {
-    --     {
-    --         "nvim-treesitter/nvim-treesitter-textobjects",
-    --         -- Використовуємо конкретний коміт який працює
-    --         --commit = "85b9d0cbd59", -- або просто видаліть цей рядок
-    --     },
-    -- },
-    config = function()
-        require("plugins.treesitter")
-    end,
+        "nvim-treesitter/nvim-treesitter",
+        branch = "main",
+        lazy = false, -- гілка main не підтримує ліниве завантаження
+        build = ":TSUpdate",
+        config = function()
+            require("plugins.treesitter")
+        end,
     },
 
     -- ========================================================================
@@ -374,18 +339,18 @@ require("lazy").setup({
         config = function()
             local wk = require("which-key")
             wk.setup({
-                window = {
+                win = {
                     border = "rounded",
                 },
             })
-            wk.register({
-                ["<leader>f"] = { name = "+Find" },
-                ["<leader>g"] = { name = "+Git" },
-                ["<leader>t"] = { name = "+Trouble/Terminal" },
-                ["<leader>b"] = { name = "+Buffer" },
-                ["<leader>e"] = { name = "+Explorer" },
-                ["<leader>c"] = { name = "+Code" },
-                ["<leader>d"] = { name = "+Diagnostics" },
+            wk.add({
+                { "<leader>f", group = "Find" },
+                { "<leader>g", group = "Git" },
+                { "<leader>t", group = "Trouble/Terminal" },
+                { "<leader>b", group = "Buffer" },
+                { "<leader>c", group = "Code" },
+                { "<leader>d", group = "Diagnostics" },
+                { "<leader>s", group = "Session" },
             })
         end,
     },
@@ -471,7 +436,8 @@ require("lazy").setup({
         opts = {},
         keys = {
             { "s", mode = { "n", "x", "o" }, function() require("flash").jump() end, desc = "Flash" },
-            { "S", mode = { "n", "x", "o" }, function() require("flash").treesitter() end, desc = "Flash Treesitter" },
+            -- без "x": у візуальному режимі S лишається за nvim-surround
+            { "S", mode = { "n", "o" }, function() require("flash").treesitter() end, desc = "Flash Treesitter" },
         },
     },
 
@@ -512,10 +478,12 @@ require("lazy").setup({
     {
         "folke/persistence.nvim",
         event = "BufReadPre",
-        config = function()
-            require("persistence").setup()
-            vim.keymap.set("n", "<leader>qs", function() require("persistence").load() end)
-            vim.keymap.set("n", "<leader>ql", function() require("persistence").load({ last = true }) end)
-        end,
+        opts = {},
+        -- Клавіші через `keys`, щоб працювали й одразу після запуску без файлу.
+        -- <leader>s*, а не <leader>q*, щоб не конфліктувати з <leader>q (вихід)
+        keys = {
+            { "<leader>ss", function() require("persistence").load() end, desc = "Restore session" },
+            { "<leader>sl", function() require("persistence").load({ last = true }) end, desc = "Restore last session" },
+        },
     },
 })
