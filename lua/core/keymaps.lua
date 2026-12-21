@@ -14,6 +14,9 @@ keymap("n", "<leader>w", ":w<CR>", opts)
 keymap("n", "<leader>q", ":q<CR>", opts)
 keymap("n", "<leader>x", ":x<CR>", opts)
 
+-- Збереження по F2 у будь-якому режимі (режим не змінюється)
+keymap({ "n", "i", "v" }, "<F2>", "<cmd>w<CR>", { silent = true, desc = "Save file" })
+
 -- Очистити підсвічування пошуку
 keymap("n", "<Esc>", "<cmd>nohlsearch<CR>", opts)
 
